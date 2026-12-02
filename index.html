@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>もくじ</title>
+<meta name="theme-color" content="#D6E8F6">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--sky:#D6E8F6;--ink:#10233A;--white:#FFFFFF;--blue:#1F5FBF;--yellow:#F5C400;--mute:#4A5E75}
+html{overscroll-behavior-y:none}
+body{margin:0;background:var(--sky);color:var(--ink);font-family:'Zen Kaku Gothic New',system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+.disp{font-family:'Dela Gothic One','Zen Kaku Gothic New',sans-serif;font-weight:400}
+header{box-sizing:border-box;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:calc(24px + env(safe-area-inset-top,0px)) 16px 10px;max-width:1040px;margin:0 auto}
+h1{margin:0;font-size:44px;line-height:1}
+header p{margin:8px 0 0;font-size:13px}
+button.about{flex:none;font:700 14px/1 'Zen Kaku Gothic New',sans-serif;color:var(--ink);background:transparent;border:2px solid var(--ink);border-radius:999px;padding:9px 14px;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+main{max-width:1040px;margin:0 auto}
+ol{list-style:none;margin:0;padding:0 16px 40px}
+@media(min-width:760px){ol{columns:2;column-gap:40px}}
+li{break-inside:avoid}
+li a{display:grid;grid-template-columns:52px 1fr;column-gap:14px;align-items:center;text-decoration:none;color:var(--ink);padding:12px 0;border-top:2px solid var(--ink)}
+li a .ic{grid-row:span 2;width:52px;height:52px;border-radius:12px;object-fit:cover;background:var(--ink)}
+li a .ic.txt{display:grid;place-items:center;color:var(--sky);font-size:18px}
+li a b{font-size:24px;line-height:1.15;word-break:keep-all;overflow-wrap:anywhere}
+li a span{font-size:13px;font-weight:500}
+li.last a{background:var(--yellow);margin:0 -16px;padding-left:16px;padding-right:16px}
+@media(min-width:760px){li.last a{margin:0 -12px;padding-left:12px;padding-right:12px;border-radius:0 0 6px 6px}}
+li.last a span::before{content:"最後に開いた　";font-weight:700;color:var(--blue)}
+li a:active{background:var(--white)}
+#about{display:none;padding:0 16px 40px;max-width:640px;margin:0 auto}
+body.about #list{display:none}
+body.about #about{display:block}
+#about h2{font-size:24px;margin:8px 0 12px}
+#about h3{font-size:16px;margin:24px 0 6px;padding-top:12px;border-top:2px solid var(--ink)}
+#about p,#about li{font-size:14px;line-height:1.8}
+#about ul{margin:0;padding-left:1.2em}
+#about button{font:700 15px/1 'Zen Kaku Gothic New',sans-serif;color:var(--white);background:var(--blue);border:0;border-radius:8px;padding:12px 16px;cursor:pointer}
+#about button.plain{background:transparent;color:var(--ink);border:2px solid var(--ink)}
+.msg{font-size:13px;color:var(--mute);padding:0 16px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1 class="disp" id="ttl">もくじ</h1><p id="lead">開いた順に上へ</p></div>
+  <button class="about" id="aboutBtn" type="button">このアプリについて</button>
+</header>
+<main>
+  <div id="list"><ol id="apps"></ol><p class="msg" id="net"></p></div>
+  <section id="about" aria-labelledby="aboutH">
+    <h2 class="disp" id="aboutH">このアプリについて</h2>
+    <p>自作のアプリを1か所から開くための入口です。押したアプリは一覧のいちばん上に上がります。</p>
+    <h3>一覧</h3>
+    <p id="aInfo"></p>
+    <ul id="aMiss"></ul>
+    <h3>新しいアプリ</h3>
+    <p>新しく作ったアプリは、ここに自動で並びます（名前・アイコン・色は各アプリから読みます）。いちばん上で下へ引っぱると読み直します。</p>
+    <h3>開いた順</h3>
+    <p>開いた順はこの端末の中だけに残します。</p>
+    <p><button class="plain" id="resetBtn" type="button">開いた順を消して最初の並びに戻す</button></p>
+    <p style="margin-top:28px"><button id="backBtn" type="button">一覧に戻る</button></p>
+  </section>
+</main>
+<script>
+// ── 並べるアプリ（新しく作ったら1行足す。名前・アイコン・色は各アプリの manifest から読む）
+//   id＝リポジトリ名／title＝一覧での名前（無ければ manifest の short_name）／sub＝何のアプリか1行／path＝開くページ（既定は id/）
+const APPS = [
+  { id: 'volleyball-stats', title: '排球', sub: '試合のプレーを記録して集計' },
+  { id: 'practice-note', title: 'PRACTICE NOTE', sub: '部員の練習ノートと返事' },
+  { id: 'practice-builder', title: '練習メニュー', sub: '練習メニューを組む' },
+  { id: 'jump-training', title: 'JUMP TRAINING', sub: '跳ぶ練習の記録' },
+  { id: 'timetable', title: '時間割', sub: '自分の13コマと2B' },
+  { id: 'jokan-katsuzo', title: 'コツコツ勝つ常漢', sub: '常用漢字をコツコツ' },
+  { id: 'learn-forever', title: 'LEARN FOREVER', sub: '世界の教養のカード' },
+  { id: 'coffee-log', title: 'BREW', sub: 'コーヒー抽出ナビ' },
+  { id: 'yummy-tube', title: 'YUMMY TUBE', sub: 'YouTubeのレシピ集' },
+  { id: 'workout-log', title: 'WORKOUT LOG', sub: '筋トレの記録' },
+  { id: 'morning-face', title: 'MORNING FACE', sub: '顔の比を測る' },
+  { id: 'gr3-guide', title: 'GR早見', sub: 'GR IIIの設定を引く' },
+  { id: 'endless-puzzle', title: 'ENDLESS PUZZLE', sub: '終わらないパズル4種' },
+  { id: 'obake', title: 'ガイスター', sub: '2人で対戦' },
+  { id: 'baseball-game', title: 'ベースボール', sub: '2人対戦の野球' },
+];
+const BASE = location.hostname === 'slothfront.github.io' ? '/' : 'https://slothfront.github.io/';
+const KEY_META = 'mokuji.meta.v1', KEY_OPEN = 'mokuji.open.v1';
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+let meta = load(KEY_META, { at: 0, apps: {} });   // { at, apps: { id: { name, icon, color } } }
+let opened = load(KEY_OPEN, {});                  // { id: 開いた時刻 }
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function render() {
+  const order = APPS.map((a, i) => ({ a, i })).sort((x, y) => (opened[y.a.id] || 0) - (opened[x.a.id] || 0) || x.i - y.i);
+  const lastId = order.length && opened[order[0].a.id] ? order[0].a.id : null;
+  document.getElementById('apps').innerHTML = order.map(({ a }) => {
+    const m = meta.apps[a.id] || {};
+    const name = a.title || m.name || a.id;
+    const ic = m.icon
+      ? `<img class="ic" src="${esc(m.icon)}" alt="" width="52" height="52" loading="lazy">`
+      : `<span class="ic txt disp" aria-hidden="true">${esc(a.mark || name.slice(0, 2))}</span>`;
+    return `<li class="${a.id === lastId ? 'last' : ''}"><a href="${BASE + (a.path || a.id + '/')}" data-id="${a.id}">${ic}<b class="disp">${esc(name)}</b><span>${esc(a.sub)}</span></a></li>`;
+  }).join('');
+}
+
+// 各アプリの manifest から名前・アイコン・色を読む（ネットが無ければ前に読んだものを使う）
+async function refreshMeta() {
+  const got = await Promise.all(APPS.map(async (a) => {
+    try {
+      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 5000);
+      const r = await fetch(BASE + a.id + '/manifest.webmanifest', { cache: 'no-cache', signal: ctl.signal });
+      clearTimeout(t);
+      if (!r.ok) return [a.id, null];
+      const m = await r.json();
+      const icons = (m.icons || []).filter((i) => !/maskable/.test(i.purpose || ''));
+      const pick = icons.find((i) => /192/.test(i.sizes || '')) || icons[0];
+      return [a.id, { name: m.short_name || m.name || a.id, color: m.theme_color || '', icon: pick ? new URL(pick.src, BASE.startsWith('http') ? BASE + a.id + '/' : location.origin + '/' + a.id + '/').href : '' }];
+    } catch (e) { return [a.id, undefined]; }   // undefined＝読めなかった（ネット無しなど）
+  }));
+  let anyNet = false;
+  got.forEach(([id, v]) => { if (v !== undefined) { anyNet = true; if (v) meta.apps[id] = v; else delete meta.apps[id]; } });
+  if (anyNet) { meta.at = Date.now(); save(KEY_META, meta); }
+  document.getElementById('net').textContent = anyNet ? '' : (meta.at ? 'ネットにつながっていないので、前に読んだ一覧を出しています。' : '一度ネットにつないで開くと、アイコンが出ます。');
+  render(); renderAbout();
+}
+
+function renderAbout() {
+  const d = meta.at ? new Date(meta.at) : null;
+  document.getElementById('aInfo').textContent = `並べているアプリ：${APPS.length}本。` + (d ? `最後に読んだのは ${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}。` : 'まだ一度も読めていません。');
+  const miss = APPS.filter((a) => !meta.apps[a.id]);
+  document.getElementById('aMiss').innerHTML = miss.map((a) => `<li>${esc(a.title || a.id)}：アイコンの設定が無いので、文字の目印で出しています</li>`).join('');
+}
+
+// 開いたら記録（一覧のいちばん上へ）
+document.getElementById('apps').addEventListener('click', (e) => {
+  const a = e.target.closest('a[data-id]'); if (!a) return;
+  opened[a.dataset.id] = Date.now(); save(KEY_OPEN, opened);
+});
+// 他のアプリから「戻る」で帰ってきたとき、並びを新しくする
+addEventListener('pageshow', () => { opened = load(KEY_OPEN, {}); render(); });
+
+// ── 画面：一覧 ⇄ このアプリについて（スマホの「戻る」で一覧へ）
+function show(view, fromHistory) {
+  document.body.classList.toggle('about', view === 'about');
+  if (!fromHistory && (history.state || {}).view !== view) history.pushState({ view }, '');
+  scrollTo(0, 0);
+}
+history.replaceState({ view: 'list' }, '');
+addEventListener('popstate', (e) => show((e.state || {}).view || 'list', true));
+document.getElementById('aboutBtn').onclick = () => show('about');
+document.getElementById('backBtn').onclick = () => ((history.state || {}).view === 'about' ? history.back() : show('list'));
+document.getElementById('resetBtn').onclick = () => { opened = {}; save(KEY_OPEN, opened); render(); history.back(); };
+
+// ── 引っぱって更新（ひな形＝wiki/dev/アプリの仕上げ_引っぱって更新_ptr.js）
+function pullToRefresh(onRefresh) {
+  const TH = 80, bar = document.createElement('div');
+  bar.setAttribute('aria-hidden', 'true');
+  bar.style.cssText = 'position:fixed;left:50%;top:0;z-index:9999;transform:translate(-50%,-60px);padding:8px 16px;border-radius:0 0 12px 12px;' +
+    'background:rgba(16,35,58,.9);color:#fff;font:600 13px/1.4 system-ui,sans-serif;letter-spacing:.04em;pointer-events:none;opacity:0;transition:none;' +
+    'padding-top:calc(8px + env(safe-area-inset-top,0px))';
+  document.body.appendChild(bar);
+  let y0 = null, x0 = 0, dy = 0, busy = false;
+  const reset = () => { bar.style.transition = 'transform .2s, opacity .2s'; bar.style.transform = 'translate(-50%,-60px)'; bar.style.opacity = '0'; };
+  addEventListener('touchstart', e => {
+    const t = e.target;
+    y0 = (!busy && e.touches.length === 1 && (document.scrollingElement || document.documentElement).scrollTop <= 0 &&
+      !(t.closest && t.closest('input,textarea,select,[contenteditable],[data-noptr]'))) ? e.touches[0].clientY : null;
+    x0 = e.touches[0].clientX; dy = 0; bar.style.transition = 'none';
+  }, { passive: true });
+  addEventListener('touchmove', e => {
+    if (y0 === null) return;
+    dy = e.touches[0].clientY - y0;
+    if (Math.abs(e.touches[0].clientX - x0) > Math.abs(dy)) { y0 = null; reset(); return; }
+    if (dy <= 0) { bar.style.opacity = '0'; return; }
+    bar.textContent = dy > TH ? '↻ 離すと更新' : '↓ 引っぱって更新';
+    bar.style.transform = 'translate(-50%,' + (Math.min(dy, TH + 40) * 0.6 - 60) + 'px)';
+    bar.style.opacity = String(Math.min(1, dy / TH));
+  }, { passive: true });
+  addEventListener('touchend', () => {
+    if (y0 !== null && dy > TH) {
+      busy = true; bar.textContent = '更新しています…';
+      Promise.resolve().then(onRefresh).catch(() => {}).then(() => { busy = false; reset(); });
+    } else reset();
+    y0 = null; dy = 0;
+  });
+}
+pullToRefresh(async () => {
+  await refreshMeta();   // 一覧を読み直す
+  try { const reg = await navigator.serviceWorker?.getRegistration(); if (reg) await reg.update(); } catch (e) {}
+  location.reload();     // 新しい版で開き直す（電波が無ければ控えで）
+});
+
+render(); renderAbout(); refreshMeta();
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js');
+</script>
+</body>
+</html>
