@@ -3,7 +3,7 @@
 // - 各アプリの manifest とアイコン（同じサイトの別のフォルダ）：ネット優先・だめなら控え
 // - 字（Google Fonts）：一度読めたものを控える
 // 開いた順（localStorage）には触らない。
-const CACHE = 'mokuji-v1';
+const CACHE = 'mokuji-v2';
 const PAGE = './';
 const WAIT_MS = 3000;
 
